@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anotações</title>
+    <!-- Android & Web App Manifest/Favicon support -->
+    <link rel="icon" type="image/png" sizes="192x192" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/svgs/solid/note-sticky.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/svgs/solid/note-sticky.svg">
+    <meta name="theme-color" content="#4f46e5">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Check saved theme preference on load to prevent flash
+        if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.classList.remove('light');
+        }
+    </script>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Header -->
+    <header class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md">
+                    <i class="fa-solid fa-note-sticky text-xl"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">Anotações</h1>
+            </div>
+            
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <!-- Search input -->
+                <div class="relative hidden sm:block">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                        <i class="fa-solid fa-search text-sm"></i>
+                    </span>
+                    <input type="text" id="searchInput" placeholder="Pesquisar anotações..." class="pl-9 pr-4 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 border border-transparent dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white w-48 lg:w-64 transition-all">
+                </div>
+
+                <!-- Backup Menu (Export/Import) -->
+                <div class="relative">
+                    <button id="backupMenuBtn" class="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors" title="Gerenciar Dados (Backup)">
+                        <i class="fa-solid fa-database text-lg"></i>
+                    </button>
+                    <div id="backupDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 py-1 z-50">
+                        <button onclick="exportJSON()" class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2">
+                            <i class="fa-solid fa-download text-indigo-500 w-5"></i>
+                            <span>Exportar JSON</span>
+                        </button>
+                        <label class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2 cursor-pointer">
+                            <i class="fa-solid fa-upload text-emerald-500 w-5"></i>
+                            <span>Importar JSON</span>
+                            <input type="file" id="importFile" accept=".json" class="hidden" onchange="importJSON(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Theme Toggle -->
+                <button id="themeToggle" class="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors" title="Alternar Tema">
+                    <i class="fa-solid fa-moon dark:hidden text-lg"></i>
+                    <i class="fa-solid fa-sun hidden dark:block text-lg text-amber-400"></i>
+                </button>
+
+                <!-- New Note Button -->
+                <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg text-sm shadow-sm transition-all flex items-center space-x-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden sm:inline">Nova Anotação</span>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile Search Bar -->
+        <div class="px-4 pb-3 sm:hidden">
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                    <i class="fa-solid fa-search text-sm"></i>
+                </span>
+                <input type="text" id="mobileSearchInput" placeholder="Pesquisar anotações..." class="w-full pl-9 pr-4 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 border border-transparent dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+        
+        <!-- Category Filter Chips -->
+        <div id="categoryFilters" class="flex items-center space-x-2 overflow-x-auto pb-4 mb-6 scrollbar-none">
+            <button onclick="filterCategory('ALL')" class="category-chip px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-indigo-600 text-white shadow-sm transition-all">
+                Todas
+            </button>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="flex flex-col items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600 mb-4"></div>
+            <p class="text-gray-500 dark:text-gray-400 text-sm">Carregando anotações...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden flex flex-col items-center justify-center py-20 text-center">
+            <div class="bg-indigo-50 dark:bg-gray-800 text-indigo-500 p-4 rounded-full mb-4">
+                <i class="fa-solid fa-folder-open text-3xl"></i>
+            </div>
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-1">Nenhuma anotação encontrada</h3>
+            <p class="text-gray-500 dark:text-gray-400 text-sm max-w-sm mb-6">Crie sua primeira anotação ou ajuste seus termos de busca para começar.</p>
+            <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg text-sm shadow-sm transition-all">
+                Criar Anotação
+            </button>
+        </div>
+
+        <!-- Notes Grid -->
+        <div id="notesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Dynamic cards injected here -->
+        </div>
+    </main>
+
+    <!-- CRUD Modal -->
+    <div id="noteModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl max-w-lg w-full overflow-hidden border border-gray-200 dark:border-gray-700 transform transition-all">
+            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+                <h3 id="modalTitle" class="text-lg font-semibold text-gray-900 dark:text-white">Nova Anotação</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-lg transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <form id="noteForm" onsubmit="saveNote(event)" class="p-6 space-y-4">
+                <input type="hidden" id="noteId">
+                
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1">Categoria</label>
+                    <input type="text" id="noteCategory" list="categoriesList" required placeholder="Ex: Trabalho, Estudos, Pessoal..." class="w-full px-3.5 py-2 text-sm bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
+                    <datalist id="categoriesList">
+                        <!-- Dynamic options populated from existing categories -->
+                    </datalist>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1">Título</label>
+                    <input type="text" id="noteTitle" required placeholder="Título da anotação..." class="w-full px-3.5 py-2 text-sm bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1">Conteúdo</label>
+                    <textarea id="noteContent" rows="5" required placeholder="Escreva sua anotação aqui..." class="w-full px-3.5 py-2 text-sm bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-white resize-y"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end space-x-3 pt-2">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg text-sm font-medium transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="saveBtn" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow-sm transition-colors flex items-center space-x-2">
+                        <span>Salvar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 py-4 text-center text-xs text-gray-500 dark:text-gray-400 mt-auto">
+        &copy; 2026 Anotações. Todos os direitos reservados.
+    </footer>
+
+    <!-- Script Application Logic -->
+    <script>
+        // Supabase Configuration
+        const SUPABASE_URL = 'https://zdriboihloujzdjgtbmq.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpkcmlib2lobG91anpkamd0Ym1xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1MDc0MDIsImV4cCI6MjA5NDA4MzQwMn0.GqD3hDxuytt9HSHfqF0S5PR0er01Hq9Z6VMZhU3InGc';
+        
+        const { createClient } = supabase;
+        const _supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let notesData = [];
+        let currentFilterCategory = 'ALL';
+        let searchQuery = '';
+
+        // Theme Toggle Logic
+        const themeToggleBtn = document.getElementById('themeToggle');
+        themeToggleBtn.addEventListener('click', () => {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.remove('light');
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+
+        // Backup Menu Toggle
+        const backupMenuBtn = document.getElementById('backupMenuBtn');
+        const backupDropdown = document.getElementById('backupDropdown');
+        backupMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            backupDropdown.classList.toggle('hidden');
+        });
+        window.addEventListener('click', () => {
+            if (!backupDropdown.classList.contains('hidden')) {
+                backupDropdown.classList.add('hidden');
+            }
+        });
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchNotes();
+
+            // Search listeners
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase();
+                document.getElementById('mobileSearchInput').value = searchQuery;
+                renderNotes();
+            });
+            document.getElementById('mobileSearchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase();
+                document.getElementById('searchInput').value = searchQuery;
+                renderNotes();
+            });
+        });
+
+        // Fetch Data from Supabase
+        async function fetchNotes() {
+            showLoading(true);
+            const { data, error } = await _supabase
+                .from('anotacoes')
+                .select('*')
+                .order('id', { ascending: false });
+
+            showLoading(false);
+            if (error) {
+                console.error('Erro ao buscar anotações:', error);
+                alert('Erro ao carregar as anotações do servidor.');
+                notesData = [];
+            } else {
+                notesData = data || [];
+            }
+            renderCategories();
+            renderNotes();
+        }
+
+        function showLoading(show) {
+            const loading = document.getElementById('loadingState');
+            if (show) {
+                loading.classList.remove('hidden');
+                document.getElementById('notesGrid').innerHTML = '';
+                document.getElementById('emptyState').classList.add('hidden');
+            } else {
+                loading.classList.add('hidden');
+            }
+        }
+
+        // Render Category Filter Chips and Datalist
+        function renderCategories() {
+            const categories = [...new Set(notesData.map(n => n.categoria ? n.categoria.trim() : 'Geral'))].filter(Boolean);
+            
+            // Chips
+            const container = document.getElementById('categoryFilters');
+            let html = `<button onclick="filterCategory('ALL')" class="category-chip px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${currentFilterCategory === 'ALL' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'} transition-all">Todas</button>`;
+            
+            categories.forEach(cat => {
+                const isActive = currentFilterCategory === cat;
+                html += `<button onclick="filterCategory('${cat.replace(/'/g, "\\'")}')" class="category-chip px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${isActive ? 'bg-indigo-600 text-white shadow-sm' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'} transition-all">${escapeHtml(cat)}</button>`;
+            });
+            container.innerHTML = html;
+
+            // Datalist options inside Modal
+            const datalist = document.getElementById('categoriesList');
+            let datalistHtml = '';
+            categories.forEach(cat => {
+                datalistHtml += `<option value="${escapeHtml(cat)}">`;
+            });
+            datalist.innerHTML = datalistHtml;
+        }
+
+        function filterCategory(cat) {
+            currentFilterCategory = cat;
+            renderCategories();
+            renderNotes();
+        }
+
+        // Render Notes Grid
+        function renderNotes() {
+            const grid = document.getElementById('notesGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            let filtered = notesData.filter(note => {
+                const matchesCategory = currentFilterCategory === 'ALL' || (note.categoria && note.categoria.trim() === currentFilterCategory);
+                const matchesSearch = !searchQuery || 
+                    (note.titulo && note.titulo.toLowerCase().includes(searchQuery)) || 
+                    (note.conteudo && note.conteudo.toLowerCase().includes(searchQuery)) ||
+                    (note.categoria && note.categoria.toLowerCase().includes(searchQuery));
+                return matchesCategory && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            let html = '';
+            filtered.forEach(note => {
+                html += `
+                    <div onclick="editNote(${note.id})" class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-xs hover:shadow-md border border-gray-200/80 dark:border-gray-700/80 transition-all cursor-pointer flex flex-col justify-between group">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50">
+                                    ${escapeHtml(note.categoria || 'Geral')}
+                                </span>
+                                <button onclick="event.stopPropagation(); deleteNote(${note.id})" class="text-gray-400 hover:text-red-600 dark:hover:text-red-400 p-1 rounded transition-colors opacity-0 group-hover:opacity-100" title="Excluir">
+                                    <i class="fa-solid fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                            <h4 class="font-semibold text-gray-900 dark:text-white text-base mb-2 line-clamp-1">${escapeHtml(note.titulo)}</h4>
+                            <p class="text-gray-600 dark:text-gray-300 text-sm line-clamp-3 whitespace-pre-wrap">${escapeHtml(note.conteudo)}</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700/50 flex items-center justify-between text-xs text-gray-400">
+                            <span>ID: #${note.id}</span>
+                            <span class="text-indigo-600 dark:text-indigo-400 font-medium group-hover:underline flex items-center space-x-1">
+                                <span>Ver detalhes</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </span>
+                        </div>
+                    </div>
+                `;
+            });
+            grid.innerHTML = html;
+        }
+
+        // Modal Operations (CRUD)
+        function openModal(note = null) {
+            const modal = document.getElementById('noteModal');
+            const titleEl = document.getElementById('modalTitle');
+            const form = document.getElementById('noteForm');
+            
+            form.reset();
+            document.getElementById('noteId').value = '';
+
+            if (note) {
+                titleEl.textContent = 'Editar Anotação';
+                document.getElementById('noteId').value = note.id;
+                document.getElementById('noteCategory').value = note.categoria || '';
+                document.getElementById('noteTitle').value = note.titulo || '';
+                document.getElementById('noteContent').value = note.conteudo || '';
+            } else {
+                titleEl.textContent = 'Nova Anotação';
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('noteModal').classList.add('hidden');
+        }
+
+        function editNote(id) {
+            const note = notesData.find(n => n.id === id);
+            if (note) openModal(note);
+        }
+
+        async function saveNote(e) {
+            e.preventDefault();
+            const id = document.getElementById('noteId').value;
+            const categoria = document.getElementById('noteCategory').value.trim();
+            const titulo = document.getElementById('noteTitle').value.trim();
+            const conteudo = document.getElementById('noteContent').value.trim();
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i><span>Salvando...</span>';
+
+            if (id) {
+                // Update
+                const { error } = await _supabase
+                    .from('anotacoes')
+                    .update({ categoria, titulo, conteudo })
+                    .eq('id', id);
+
+                if (error) {
+                    console.error('Erro ao atualizar:', error);
+                    alert('Erro ao atualizar a anotação.');
+                } else {
+                    closeModal();
+                    await fetchNotes();
+                }
+            } else {
+                // Insert
+                const { error } = await _supabase
+                    .from('anotacoes')
+                    .insert([{ categoria, titulo, conteudo }]);
+
+                if (error) {
+                    console.error('Erro ao inserir:', error);
+                    alert('Erro ao criar a anotação.');
+                } else {
+                    closeModal();
+                    await fetchNotes();
+                }
+            }
+
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<span>Salvar</span>';
+        }
+
+        // Deletion with Confirm
+        async function deleteNote(id) {
+            if (!confirm('Tem certeza de que deseja excluir esta anotação?')) return;
+
+            const { error } = await _supabase
+                .from('anotacoes')
+                .delete()
+                .eq('id', id);
+
+            if (error) {
+                console.error('Erro ao excluir:', error);
+                alert('Erro ao excluir a anotação.');
+            } else {
+                await fetchNotes();
+            }
+        }
+
+        // Backup: Export JSON
+        function exportJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(notesData, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `anotacoes_backup_${new Date().toISOString().slice(0, 10)}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            backupDropdown.classList.add('hidden');
+        }
+
+        // Backup: Import JSON (Overwrite)
+        async function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!confirm('Atenção: A importação irá substituir integralmente todos os registros atuais no banco Supabase pelos dados do arquivo. Deseja continuar?')) {
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (!Array.isArray(importedData)) {
+                        alert('Formato de arquivo JSON inválido. Esperado um array de anotações.');
+                        return;
+                    }
+
+                    showLoading(true);
+
+                    // Delete all existing records
+                    const { error: deleteError } = await _supabase
+                        .from('anotacoes')
+                        .delete()
+                        .not('id', 'is', null);
+
+                    if (deleteError) {
+                        console.error('Erro ao limpar base para importação:', deleteError);
+                        alert('Erro ao limpar os dados atuais.');
+                        showLoading(false);
+                        return;
+                    }
+
+                    const cleanRecords = importedData.map(({ categoria, titulo, conteudo }) => ({
+                        categoria: categoria || 'Geral',
+                        titulo: titulo || 'Sem Título',
+                        conteudo: conteudo || ''
+                    }));
+
+                    if (cleanRecords.length > 0) {
+                        const { error: insertError } = await _supabase
+                            .from('anotacoes')
+                            .insert(cleanRecords);
+
+                        if (insertError) {
+                            console.error('Erro ao inserir novos dados:', insertError);
+                            alert('Erro ao restaurar dados no Supabase.');
+                        }
+                    }
+
+                    alert('Backup restaurado com sucesso!');
+                    await fetchNotes();
+                } catch (err) {
+                    console.error('Erro ao processar JSON:', err);
+                    alert('Erro ao ler o arquivo JSON.');
+                    showLoading(false);
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+            backupDropdown.classList.add('hidden');
+        }
+
+        // Utility: HTML Escaper to prevent XSS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
