@@ -18,7 +18,6 @@
         }
     </style>
     <script>
-        // Apply saved theme immediately to prevent flash
         if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
             document.documentElement.classList.add('dark');
         } else {
@@ -28,6 +27,44 @@
 </head>
 <body class="bg-gray-50 dark:bg-gray-950 text-gray-800 dark:text-gray-100 min-h-screen flex flex-col transition-colors duration-200">
 
+    <!-- Auth Container -->
+    <div id="authContainer" class="fixed inset-0 bg-gray-50 dark:bg-gray-950 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-xl max-w-md w-full p-8 border border-gray-100 dark:border-gray-800">
+            <div class="text-center mb-6">
+                <div class="inline-flex bg-emerald-500 text-white p-3 rounded-2xl shadow-sm mb-3">
+                    <i class="fa-solid fa-wallet text-2xl"></i>
+                </div>
+                <h2 id="authTitle" class="text-2xl font-bold tracking-tight">Entrar no Finanças</h2>
+                <p id="authSubtitle" class="text-sm text-gray-500 dark:text-gray-400 mt-1">Informe seu e-mail e senha cadastrados</p>
+            </div>
+
+            <div id="authMessage" class="mb-4 p-3 rounded-xl text-sm hidden"></div>
+
+            <form id="authForm" onsubmit="handleCustomAuth(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">E-mail</label>
+                    <input type="email" id="authEmail" required placeholder="seu@email.com" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Senha</label>
+                    <input type="password" id="authPassword" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <button type="submit" id="authSubmitBtn" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-sm transition cursor-pointer">
+                    Entrar
+                </button>
+            </form>
+
+            <div class="mt-6 text-center text-sm">
+                <p id="authToggleText" class="text-gray-500 dark:text-gray-400">
+                    Não tem uma conta? 
+                    <button type="button" onclick="toggleAuthMode()" class="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer">Cadastre-se</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
     <!-- Header Navigation -->
     <header class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 sticky top-0 z-30 shadow-xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -35,7 +72,10 @@
                 <div class="bg-emerald-500 text-white p-2 rounded-xl shadow-sm flex items-center justify-center">
                     <i class="fa-solid fa-wallet text-lg"></i>
                 </div>
-                <h1 class="text-xl font-bold tracking-tight">Finanças</h1>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight leading-none">Finanças</h1>
+                    <span id="loggedUserBadge" class="text-xs text-gray-500 dark:text-gray-400"></span>
+                </div>
             </div>
             
             <div class="flex items-center space-x-3">
@@ -60,6 +100,11 @@
                 <!-- Theme Toggle Button -->
                 <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition cursor-pointer" title="Alternar Tema">
                     <i id="themeIcon" class="fa-solid fa-moon dark:fa-sun text-gray-600 dark:text-amber-400"></i>
+                </button>
+
+                <!-- Logout Button -->
+                <button onclick="handleLogout()" class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition cursor-pointer" title="Sair da Conta">
+                    <i class="fa-solid fa-right-from-bracket"></i>
                 </button>
             </div>
         </div>
@@ -168,7 +213,6 @@
             <form id="crudForm" onsubmit="saveTransaction(event)" class="p-6 space-y-4">
                 <input type="hidden" id="transactionId">
 
-                <!-- Tipo -->
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Tipo</label>
                     <select id="tipoInput" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -177,25 +221,21 @@
                     </select>
                 </div>
 
-                <!-- Título -->
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Título</label>
                     <input type="text" id="tituloInput" required placeholder="Ex: Salário, Aluguel, Supermercado..." class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
-                <!-- Valor -->
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Valor (R$)</label>
                     <input type="number" step="0.01" id="valorInput" required placeholder="0.00" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
-                <!-- Data -->
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Data</label>
                     <input type="date" id="dataInput" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
-                <!-- Status -->
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Status</label>
                     <select id="statusInput" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -204,7 +244,6 @@
                     </select>
                 </div>
 
-                <!-- Modal Actions -->
                 <div class="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-800">
                     <div>
                         <button type="button" id="deleteModalBtn" onclick="deleteCurrentModalItem()" class="px-4 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition hidden cursor-pointer">
@@ -222,30 +261,119 @@
 
     <!-- Application JavaScript -->
     <script>
-        // Supabase Configuration
-        const SUPABASE_URL = 'https://supabase.com/dashboard/project/zdriboihloujzdjgtbmq/editor'; // Handled via API URL endpoint format below
         const API_URL = 'https://zdriboihloujzdjgtbmq.supabase.co';
-        const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpkcmlib2lobG91anpkamd0Ym1xIiwicm9sZSI6InF1ZXJ5IiwiaWF0IjoxNjc4NTA3NDAyLCJleHAiOjIwOTQwODM0MDJ9.GqD3hDxuytt9HSHfqF0S5PR0er01Hq9Z6VMZhU3InGc'; 
-        // Using correct token format provided in prompt:
         const REAL_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpkcmlib2lobG91anpkamd0Ym1xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1MDc0MDIsImV4cCI6MjA5NDA4MzQwMn0.GqD3hDxuytt9HSHfqF0S5PR0er01Hq9Z6VMZhU3InGc';
 
         const { createClient } = supabase;
         const _supabase = createClient(API_URL, REAL_ANON_KEY);
 
-        // State variables
+        let currentCustomUser = null;
+        let isRegistering = false;
         let currentSelectedDate = new Date();
-        // Default month = next month
         currentSelectedDate.setMonth(currentSelectedDate.getMonth() + 1);
         currentSelectedDate.setDate(1);
 
         let transactionsData = [];
 
-        // Initialize on load
         document.addEventListener('DOMContentLoaded', () => {
-            fetchTransactions();
+            const savedUser = localStorage.getItem('financas_usuario');
+            if (savedUser) {
+                currentCustomUser = JSON.parse(savedUser);
+                enterSystem();
+            } else {
+                document.getElementById('authContainer').classList.remove('hidden');
+            }
         });
 
-        // Theme Toggle
+        function enterSystem() {
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('loggedUserBadge').textContent = currentCustomUser.email;
+            fetchTransactions();
+        }
+
+        function toggleAuthMode() {
+            isRegistering = !isRegistering;
+            const title = document.getElementById('authTitle');
+            const subtitle = document.getElementById('authSubtitle');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            const toggleText = document.getElementById('authToggleText');
+            const msgEl = document.getElementById('authMessage');
+            msgEl.classList.add('hidden');
+
+            if (isRegistering) {
+                title.textContent = 'Criar Nova Conta';
+                subtitle.textContent = 'Cadastre seu e-mail e senha no sistema';
+                submitBtn.textContent = 'Cadastrar';
+                toggleText.innerHTML = `Já tem uma conta? <button type="button" onclick="toggleAuthMode()" class="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer">Entrar</button>`;
+            } else {
+                title.textContent = 'Entrar no Finanças';
+                subtitle.textContent = 'Informe seu e-mail e senha cadastrados';
+                submitBtn.textContent = 'Entrar';
+                toggleText.innerHTML = `Não tem uma conta? <button type="button" onclick="toggleAuthMode()" class="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer">Cadastre-se</button>`;
+            }
+        }
+
+        async function handleCustomAuth(e) {
+            e.preventDefault();
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+            const msgEl = document.getElementById('authMessage');
+            msgEl.classList.add('hidden');
+
+            try {
+                if (isRegistering) {
+                    const { data: existing, error: checkError } = await _supabase
+                        .from('usuarios')
+                        .select('*')
+                        .eq('email', email)
+                        .maybeSingle();
+
+                    if (checkError) throw checkError;
+                    if (existing) throw new Error('Este e-mail já está cadastrado.');
+
+                    const { data: newUser, error: insertError } = await _supabase
+                        .from('usuarios')
+                        .insert([{ email: email, senha: password }])
+                        .select()
+                        .single();
+
+                    if (insertError) throw insertError;
+
+                    currentCustomUser = newUser;
+                    localStorage.setItem('financas_usuario', JSON.stringify(currentCustomUser));
+                    enterSystem();
+                } else {
+                    const { data: user, error: queryError } = await _supabase
+                        .from('usuarios')
+                        .select('*')
+                        .eq('email', email)
+                        .eq('senha', password)
+                        .maybeSingle();
+
+                    if (queryError) throw queryError;
+                    if (!user) throw new Error('E-mail ou senha incorretos, ou usuário não cadastrado.');
+
+                    currentCustomUser = user;
+                    localStorage.setItem('financas_usuario', JSON.stringify(currentCustomUser));
+                    enterSystem();
+                }
+            } catch (err) {
+                console.error('Erro na autenticação:', err);
+                msgEl.className = 'mb-4 p-3 rounded-xl text-sm bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-400';
+                msgEl.textContent = err.message || 'Erro ao autenticar.';
+                msgEl.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            currentCustomUser = null;
+            localStorage.removeItem('financas_usuario');
+            document.getElementById('authEmail').value = '';
+            document.getElementById('authPassword').value = '';
+            document.getElementById('loggedUserBadge').textContent = '';
+            document.getElementById('authContainer').classList.remove('hidden');
+        }
+
         function toggleTheme() {
             const html = document.documentElement;
             if (html.classList.contains('dark')) {
@@ -257,7 +385,6 @@
             }
         }
 
-        // Month Navigation
         function changeMonth(direction) {
             currentSelectedDate.setMonth(currentSelectedDate.getMonth() + direction);
             fetchTransactions();
@@ -269,8 +396,8 @@
             document.getElementById('currentMonthDisplay').textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
         }
 
-        // Fetch Transactions from Supabase table 'financas'
         async function fetchTransactions() {
+            if (!currentCustomUser) return;
             updateMonthDisplay();
 
             const year = currentSelectedDate.getFullYear();
@@ -282,6 +409,7 @@
                 const { data, error } = await _supabase
                     .from('financas')
                     .select('*')
+                    .eq('usuario_id', Number(currentCustomUser.id))
                     .gte('data', startDate)
                     .lte('data', endDate)
                     .order('data', { ascending: false });
@@ -294,12 +422,13 @@
             } catch (err) {
                 console.error('Erro ao buscar dados:', err);
                 document.getElementById('transactionsTableBody').innerHTML = `
-                    <tr><td colspan="6" class="px-6 py-10 text-center text-rose-500 font-medium">Erro ao carregar do Supabase. Verifique a conexão.</td></tr>
+                    <tr><td colspan="6" class="px-6 py-10 text-center text-rose-500 font-medium">
+                        Erro ao carregar: ${escapeHtml(err.message || JSON.stringify(err))}
+                    </td></tr>
                 `;
             }
         }
 
-        // Render Summary Cards
         function renderDashboard() {
             let totalEntradas = 0;
             let totalSaidas = 0;
@@ -323,7 +452,6 @@
             saldoEl.className = `text-2xl font-bold mt-1 ${saldoTotal >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-rose-600 dark:text-rose-400'}`;
         }
 
-        // Render Table
         function renderTable() {
             const tbody = document.getElementById('transactionsTableBody');
             if (transactionsData.length === 0) {
@@ -342,7 +470,6 @@
                     ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400'
                     : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400';
 
-                // Format date string safely
                 const parts = item.data ? item.data.split('-') : [];
                 const formattedDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : item.data;
 
@@ -366,18 +493,15 @@
             }).join('');
         }
 
-        // Modal Open/Close Controls
         function openCreateModal() {
             document.getElementById('modalTitle').textContent = 'Novo Lançamento';
             document.getElementById('transactionId').value = '';
             document.getElementById('crudForm').reset();
             document.getElementById('deleteModalBtn').classList.add('hidden');
             
-            // Default specifications: Tipo = Saída, Status = Pendente
             document.getElementById('tipoInput').value = 'Saída';
             document.getElementById('statusInput').value = 'Pendente';
 
-            // Default date based on selected month
             const year = currentSelectedDate.getFullYear();
             const month = String(currentSelectedDate.getMonth() + 1).padStart(2, '0');
             const today = new Date();
@@ -403,9 +527,7 @@
             document.getElementById('dataInput').value = item.data;
             document.getElementById('statusInput').value = item.status;
             
-            // Show delete button in modal edit view
             document.getElementById('deleteModalBtn').classList.remove('hidden');
-
             document.getElementById('crudModal').classList.remove('hidden');
         }
 
@@ -413,9 +535,9 @@
             document.getElementById('crudModal').classList.add('hidden');
         }
 
-        // Save Transaction (Insert or Update)
         async function saveTransaction(e) {
             e.preventDefault();
+            if (!currentCustomUser) return;
 
             const id = document.getElementById('transactionId').value;
             const payload = {
@@ -423,7 +545,8 @@
                 titulo: document.getElementById('tituloInput').value,
                 valor: parseFloat(document.getElementById('valorInput').value),
                 data: document.getElementById('dataInput').value,
-                status: document.getElementById('statusInput').value
+                status: document.getElementById('statusInput').value,
+                usuario_id: Number(currentCustomUser.id)
             };
 
             try {
@@ -431,7 +554,8 @@
                     const { error } = await _supabase
                         .from('financas')
                         .update(payload)
-                        .eq('id', id);
+                        .eq('id', id)
+                        .eq('usuario_id', Number(currentCustomUser.id));
                     if (error) throw error;
                 } else {
                     const { error } = await _supabase
@@ -444,25 +568,26 @@
                 fetchTransactions();
             } catch (err) {
                 console.error('Erro ao salvar registro:', err);
-                alert('Ocorreu um erro ao salvar o registro.');
+                alert('Erro ao salvar: ' + (err.message || JSON.stringify(err)));
             }
         }
 
-        // Delete with confirm() requirement
         async function deleteTransaction(id) {
             if (!confirm('Tem certeza que deseja excluir este registro financeiro?')) return;
+            if (!currentCustomUser) return;
 
             try {
                 const { error } = await _supabase
                     .from('financas')
                     .delete()
-                    .eq('id', id);
+                    .eq('id', id)
+                    .eq('usuario_id', Number(currentCustomUser.id));
 
                 if (error) throw error;
                 fetchTransactions();
             } catch (err) {
                 console.error('Erro ao excluir:', err);
-                alert('Erro ao excluir o registro.');
+                alert('Erro ao excluir: ' + (err.message || JSON.stringify(err)));
             }
         }
 
@@ -474,10 +599,13 @@
             }
         }
 
-        // Backup: Export JSON
         async function exportJSON() {
+            if (!currentCustomUser) return;
             try {
-                const { data, error } = await _supabase.from('financas').select('*');
+                const { data, error } = await _supabase
+                    .from('financas')
+                    .select('*')
+                    .eq('usuario_id', Number(currentCustomUser.id));
                 if (error) throw error;
 
                 const jsonStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2));
@@ -489,16 +617,15 @@
                 downloadAnchor.remove();
             } catch (err) {
                 console.error('Erro ao exportar backup:', err);
-                alert('Erro ao exportar os dados.');
+                alert('Erro ao exportar: ' + (err.message || JSON.stringify(err)));
             }
         }
 
-        // Backup: Import JSON (Overwrite)
         async function importJSON(event) {
             const file = event.target.files[0];
-            if (!file) return;
+            if (!file || !currentCustomUser) return;
 
-            if (!confirm('Atenção: A importação em modo Overwrite irá substituir integralmente os dados atuais do banco pelos do arquivo JSON. Deseja continuar?')) {
+            if (!confirm('Atenção: A importação irá substituir os seus lançamentos atuais pelos do arquivo JSON. Deseja continuar?')) {
                 event.target.value = '';
                 return;
             }
@@ -508,20 +635,21 @@
                 try {
                     const imported = JSON.parse(e.target.result);
                     if (!Array.isArray(imported)) {
-                        alert('Arquivo JSON inválido. Deve conter uma lista de registros.');
+                        alert('Arquivo JSON inválido.');
                         return;
                     }
 
-                    // Delete all existing items first
                     const { error: deleteErr } = await _supabase
                         .from('financas')
                         .delete()
-                        .neq('id', 0); // Deletes all rows
+                        .eq('usuario_id', Number(currentCustomUser.id));
 
                     if (deleteErr) throw deleteErr;
 
-                    // Clean ids for fresh inserts
-                    const cleanData = imported.map(({ id, ...rest }) => rest);
+                    const cleanData = imported.map(({ id, usuario_id, ...rest }) => ({
+                        ...rest,
+                        usuario_id: Number(currentCustomUser.id)
+                    }));
 
                     if (cleanData.length > 0) {
                         const { error: insertErr } = await _supabase
@@ -534,7 +662,7 @@
                     fetchTransactions();
                 } catch (err) {
                     console.error('Erro ao importar JSON:', err);
-                    alert('Erro ao processar o arquivo de importação.');
+                    alert('Erro ao importar: ' + (err.message || JSON.stringify(err)));
                 } finally {
                     event.target.value = '';
                 }
@@ -542,18 +670,13 @@
             reader.readAsText(file);
         }
 
-        // Helpers
         function formatCurrency(val) {
             return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
 
         function escapeHtml(str) {
-            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
         }
     </script>
 </body>
 </html>
-```
-eof
-
-I have successfully generated the complete single-file HTML application `financas.html` incorporating all your latest requirements including Supabase integration, responsive layout, light/dark theme persistence, month navigation starting at the next month, full CRUD modal with default values (Saída and Pendente), mandatory confirmation prompts for deletions, and JSON backup/restore capabilities!
