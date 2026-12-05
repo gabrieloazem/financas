@@ -1,682 +1,862 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="light">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Finanças - Gestão Financeira</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Supabase Client -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <style>
-        @import "tailwindcss";
-        @theme {
-            --color-primary: #10b981;
-            --color-primary-dark: #059669;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finanças - Controle Pessoal & Familiar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
         }
-    </style>
-    <script>
-        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-    </script>
+      }
+    };
+  </script>
+  <script>
+    // Inicialização imediata do tema (Light/Dark Mode) com persistência
+    (function () {
+      const savedTheme = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body class="bg-gray-50 dark:bg-gray-950 text-gray-800 dark:text-gray-100 min-h-screen flex flex-col transition-colors duration-200">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
 
-    <!-- Auth Container -->
-    <div id="authContainer" class="fixed inset-0 bg-gray-50 dark:bg-gray-950 z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-xl max-w-md w-full p-8 border border-gray-100 dark:border-gray-800">
-            <div class="text-center mb-6">
-                <div class="inline-flex bg-emerald-500 text-white p-3 rounded-2xl shadow-sm mb-3">
-                    <i class="fa-solid fa-wallet text-2xl"></i>
-                </div>
-                <h2 id="authTitle" class="text-2xl font-bold tracking-tight">Entrar no Finanças</h2>
-                <p id="authSubtitle" class="text-sm text-gray-500 dark:text-gray-400 mt-1">Informe seu e-mail e senha cadastrados</p>
-            </div>
-
-            <div id="authMessage" class="mb-4 p-3 rounded-xl text-sm hidden"></div>
-
-            <form id="authForm" onsubmit="handleCustomAuth(event)" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium mb-1.5">E-mail</label>
-                    <input type="email" id="authEmail" required placeholder="seu@email.com" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium mb-1.5">Senha</label>
-                    <input type="password" id="authPassword" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-
-                <button type="submit" id="authSubmitBtn" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-sm transition cursor-pointer">
-                    Entrar
-                </button>
-            </form>
-
-            <div class="mt-6 text-center text-sm">
-                <p id="authToggleText" class="text-gray-500 dark:text-gray-400">
-                    Não tem uma conta? 
-                    <button type="button" onclick="toggleAuthMode()" class="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer">Cadastre-se</button>
-                </p>
-            </div>
+  <!-- Navbar -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
         </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight leading-none">Finanças</h1>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Gestão Mensal</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Backup JSON -->
+        <button id="btnExport" title="Exportar Backup JSON" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <i data-lucide="download" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+          <span class="hidden sm:inline">Exportar JSON</span>
+        </button>
+
+        <label title="Importar Backup JSON (Sobrescrever)" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <i data-lucide="upload" class="w-4 h-4 text-amber-600 dark:text-amber-400"></i>
+          <span class="hidden sm:inline">Importar JSON</span>
+          <input id="inputImport" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <!-- Alternador de Tema -->
+        <button id="btnThemeToggle" title="Alternar Tema Claro/Escuro" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <i id="iconSun" data-lucide="sun" class="w-4 h-4 text-amber-400 hidden dark:block"></i>
+          <i id="iconMoon" data-lucide="moon" class="w-4 h-4 text-slate-700 block dark:hidden"></i>
+        </button>
+
+        <!-- Novo Lançamento -->
+        <button id="btnNew" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Novo</span>
+        </button>
+      </div>
     </div>
+  </header>
 
-    <!-- Header Navigation -->
-    <header class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 sticky top-0 z-30 shadow-xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="bg-emerald-500 text-white p-2 rounded-xl shadow-sm flex items-center justify-center">
-                    <i class="fa-solid fa-wallet text-lg"></i>
-                </div>
-                <div>
-                    <h1 class="text-xl font-bold tracking-tight leading-none">Finanças</h1>
-                    <span id="loggedUserBadge" class="text-xs text-gray-500 dark:text-gray-400"></span>
-                </div>
-            </div>
-            
-            <div class="flex items-center space-x-3">
-                <!-- Backup Menu Dropdown -->
-                <div class="relative group">
-                    <button class="px-3 py-2 text-sm font-medium bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl flex items-center space-x-1 transition cursor-pointer">
-                        <i class="fa-solid fa-database text-xs mr-1 text-emerald-500"></i>
-                        <span>Dados</span>
-                        <i class="fa-solid fa-chevron-down text-xs ml-1"></i>
-                    </button>
-                    <div class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-800 py-1 hidden group-hover:block z-50">
-                        <button onclick="exportJSON()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center transition cursor-pointer">
-                            <i class="fa-solid fa-download mr-2 text-emerald-500"></i> Exportar JSON
-                        </button>
-                        <label class="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center cursor-pointer transition">
-                            <i class="fa-solid fa-upload mr-2 text-blue-500"></i> Importar JSON
-                            <input type="file" id="importFile" accept=".json" class="hidden" onchange="importJSON(event)">
-                        </label>
-                    </div>
-                </div>
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-                <!-- Theme Toggle Button -->
-                <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition cursor-pointer" title="Alternar Tema">
-                    <i id="themeIcon" class="fa-solid fa-moon dark:fa-sun text-gray-600 dark:text-amber-400"></i>
-                </button>
-
-                <!-- Logout Button -->
-                <button onclick="handleLogout()" class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition cursor-pointer" title="Sair da Conta">
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                </button>
-            </div>
+    <!-- Navegador de Meses -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button id="btnPrevMonth" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Mês anterior">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-[180px] text-center">
+          <h2 id="currentMonthLabel" class="text-lg font-bold capitalize">Carregando...</h2>
+          <p id="currentMonthSub" class="text-xs text-slate-500 dark:text-slate-400"></p>
         </div>
-    </header>
+        <button id="btnNextMonth" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Próximo mês">
+          <i data-lucide="chevron-right" class="w-5 h-5"></i>
+        </button>
+      </div>
 
-    <!-- Main Container -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <!-- Resumo Rápido -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full sm:w-auto">
+        <div class="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900">
+          <p class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">Entrada</p>
+          <p id="kpiEntrada" class="text-sm font-bold text-emerald-700 dark:text-emerald-300">R$ 0,00</p>
+        </div>
+        <div class="px-3.5 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200/70 dark:border-sky-900">
+          <p class="text-[11px] font-medium text-sky-700 dark:text-sky-400">PIX</p>
+          <p id="kpiPix" class="text-sm font-bold text-sky-700 dark:text-sky-300">R$ 0,00</p>
+        </div>
+        <div class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900">
+          <p class="text-[11px] font-medium text-rose-700 dark:text-rose-400">Crédito</p>
+          <p id="kpiCredito" class="text-sm font-bold text-rose-700 dark:text-rose-300">R$ 0,00</p>
+        </div>
+        <div class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <p class="text-[11px] font-medium text-slate-600 dark:text-slate-400">Saldo</p>
+          <p id="kpiSaldo" class="text-sm font-bold">R$ 0,00</p>
+        </div>
+      </div>
+    </section>
 
-        <!-- Month Selector Navigation -->
-        <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-200 dark:border-gray-800 p-4 flex items-center justify-between">
-            <button onclick="changeMonth(-1)" class="p-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-600 dark:text-gray-300 cursor-pointer" title="Mês Anterior">
-                <i class="fa-solid fa-chevron-left"></i>
+    <!-- Cards de Gráficos -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Card Gráfico 1 -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-semibold">Resumo Financeiro</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Entrada, PIX, Crédito e Saldo</p>
+          </div>
+          <span class="p-2 rounded-lg bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="relative h-64">
+          <canvas id="chartResumo"></canvas>
+        </div>
+      </div>
+
+      <!-- Card Gráfico 2 -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-semibold">Crédito por Responsável</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Distribuição de gastos no crédito (Gabriel, Queti, Victor)</p>
+          </div>
+          <span class="p-2 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400">
+            <i data-lucide="pie-chart" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="relative h-64">
+          <canvas id="chartResponsavel"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filtros e Tabela/Lista de Registros -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-base font-semibold">Lançamentos do Mês</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Clique em qualquer registro para editar ou excluir</p>
+        </div>
+
+        <!-- Filtros -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full md:w-auto">
+          <select id="filterStatus" class="px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="">Status: Todos</option>
+            <option value="Pendente">Pendente</option>
+            <option value="Realizado">Realizado</option>
+          </select>
+
+          <select id="filterCategoria" class="px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="">Tipo: Todos</option>
+            <option value="Entrada">Entrada</option>
+            <option value="PIX">PIX</option>
+            <option value="Crédito">Crédito</option>
+          </select>
+
+          <select id="filterResponsavel" class="px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="">Responsável: Todos</option>
+            <option value="Gabriel">Gabriel</option>
+            <option value="Queti">Queti</option>
+            <option value="Victor">Victor</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Loading / Empty State -->
+      <div id="loadingState" class="p-10 text-center text-sm text-slate-500 dark:text-slate-400 hidden">
+        Carregando registros do Supabase...
+      </div>
+
+      <div id="emptyState" class="p-10 text-center hidden">
+        <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Nenhum lançamento encontrado para este período/filtro.</p>
+        <p class="text-xs text-slate-400 mt-1">Clique em "+ Novo" para adicionar um registro.</p>
+      </div>
+
+      <!-- Tabela Desktop -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-slate-800/40">
+              <th class="py-3 px-5">Data</th>
+              <th class="py-3 px-5">Título</th>
+              <th class="py-3 px-5">Tipo</th>
+              <th class="py-3 px-5">Parcela</th>
+              <th class="py-3 px-5">Responsável</th>
+              <th class="py-3 px-5">Status</th>
+              <th class="py-3 px-5 text-right">Valor</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+        </table>
+      </div>
+
+      <!-- Cards Mobile -->
+      <div id="mobileList" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800"></div>
+    </section>
+
+  </main>
+
+  <!-- Modal CRUD -->
+  <div id="crudModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-fadeIn">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-bold">Novo Lançamento</h3>
+        <button id="btnCloseModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="crudForm" class="p-5 space-y-4">
+        <input type="hidden" id="fieldId" />
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Título *</label>
+          <input type="text" id="fieldTitulo" required placeholder="Ex: Supermercado, Salário..." class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Valor (R$) *</label>
+            <input type="number" step="0.01" id="fieldValor" required placeholder="0.00" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Data *</label>
+            <input type="date" id="fieldDate" required class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Categoria (Tipo) *</label>
+            <select id="fieldCategoria" required class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="Entrada">Entrada</option>
+              <option value="PIX">PIX</option>
+              <option value="Crédito">Crédito</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Status *</label>
+            <select id="fieldStatus" required class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="Pendente">Pendente</option>
+              <option value="Realizado">Realizado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Responsável *</label>
+            <select id="fieldResponsavel" required class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="Gabriel">Gabriel</option>
+              <option value="Queti">Queti</option>
+              <option value="Victor">Victor</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Parcela</label>
+            <input type="text" id="fieldParcela" placeholder="Ex: 1/12 ou À vista" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          <button type="button" id="btnDelete" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Excluir</span>
+          </button>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btnCancelModal" class="px-4 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              Cancelar
             </button>
-            <div class="text-center">
-                <span id="currentMonthDisplay" class="text-lg font-bold capitalize tracking-wide">Carregando...</span>
-            </div>
-            <button onclick="changeMonth(1)" class="p-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-600 dark:text-gray-300 cursor-pointer" title="Próximo Mês">
-                <i class="fa-solid fa-chevron-right"></i>
+            <button type="submit" id="btnSave" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">
+              Salvar
             </button>
+          </div>
         </div>
-
-        <!-- Dashboard Summary Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <!-- Entradas -->
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-200 dark:border-gray-800 p-6 flex items-center justify-between relative overflow-hidden">
-                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-emerald-500"></div>
-                <div class="pl-2">
-                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Entradas</p>
-                    <h3 id="cardEntradas" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</h3>
-                </div>
-                <div class="p-3.5 bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 rounded-2xl">
-                    <i class="fa-solid fa-arrow-trend-up text-xl"></i>
-                </div>
-            </div>
-
-            <!-- Saídas -->
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-200 dark:border-gray-800 p-6 flex items-center justify-between relative overflow-hidden">
-                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-rose-500"></div>
-                <div class="pl-2">
-                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Saídas</p>
-                    <h3 id="cardSaidas" class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">R$ 0,00</h3>
-                </div>
-                <div class="p-3.5 bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-2xl">
-                    <i class="fa-solid fa-arrow-trend-down text-xl"></i>
-                </div>
-            </div>
-
-            <!-- Saldo Total -->
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-200 dark:border-gray-800 p-6 flex items-center justify-between relative overflow-hidden">
-                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-500"></div>
-                <div class="pl-2">
-                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Saldo Total</p>
-                    <h3 id="cardSaldo" class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">R$ 0,00</h3>
-                </div>
-                <div class="p-3.5 bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 rounded-2xl">
-                    <i class="fa-solid fa-wallet text-xl"></i>
-                </div>
-            </div>
-        </div>
-
-        <!-- Transactions Section Header -->
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2">
-            <h2 class="text-xl font-bold tracking-tight">Lançamentos</h2>
-            <button onclick="openCreateModal()" class="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-sm transition flex items-center justify-center space-x-2 cursor-pointer">
-                <i class="fa-solid fa-plus"></i>
-                <span>Novo Lançamento</span>
-            </button>
-        </div>
-
-        <!-- Transactions Table Card -->
-        <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-xs border border-gray-200 dark:border-gray-800 overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-gray-50/75 dark:bg-gray-800/50 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider border-b border-gray-200 dark:border-gray-800">
-                            <th class="px-6 py-4">Tipo</th>
-                            <th class="px-6 py-4">Título</th>
-                            <th class="px-6 py-4">Data</th>
-                            <th class="px-6 py-4">Valor</th>
-                            <th class="px-6 py-4">Status</th>
-                            <th class="px-6 py-4 text-right">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody id="transactionsTableBody" class="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
-                        <tr>
-                            <td colspan="6" class="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
-                                <i class="fa-solid fa-spinner fa-spin mr-2"></i> Carregando lançamentos...
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </main>
-
-    <!-- CRUD Modal -->
-    <div id="crudModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-100 dark:border-gray-800 transform transition-all">
-            <div class="px-6 py-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
-                <h3 id="modalTitle" class="text-lg font-bold">Novo Lançamento</h3>
-                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            
-            <form id="crudForm" onsubmit="saveTransaction(event)" class="p-6 space-y-4">
-                <input type="hidden" id="transactionId">
-
-                <div>
-                    <label class="block text-sm font-medium mb-1.5">Tipo</label>
-                    <select id="tipoInput" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        <option value="Saída">Saída</option>
-                        <option value="Entrada">Entrada</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium mb-1.5">Título</label>
-                    <input type="text" id="tituloInput" required placeholder="Ex: Salário, Aluguel, Supermercado..." class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium mb-1.5">Valor (R$)</label>
-                    <input type="number" step="0.01" id="valorInput" required placeholder="0.00" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium mb-1.5">Data</label>
-                    <input type="date" id="dataInput" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium mb-1.5">Status</label>
-                    <select id="statusInput" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        <option value="Pendente">Pendente</option>
-                        <option value="Realizado">Realizado</option>
-                    </select>
-                </div>
-
-                <div class="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-800">
-                    <div>
-                        <button type="button" id="deleteModalBtn" onclick="deleteCurrentModalItem()" class="px-4 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition hidden cursor-pointer">
-                            <i class="fa-solid fa-trash mr-1.5"></i> Excluir
-                        </button>
-                    </div>
-                    <div class="flex items-center space-x-3">
-                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition cursor-pointer">Cancelar</button>
-                        <button type="submit" class="px-5 py-2.5 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition shadow-sm cursor-pointer">Salvar</button>
-                    </div>
-                </div>
-            </form>
-        </div>
+      </form>
     </div>
+  </div>
 
-    <!-- Application JavaScript -->
-    <script>
-        const API_URL = 'https://zdriboihloujzdjgtbmq.supabase.co';
-        const REAL_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpkcmlib2lobG91anpkamd0Ym1xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1MDc0MDIsImV4cCI6MjA5NDA4MzQwMn0.GqD3hDxuytt9HSHfqF0S5PR0er01Hq9Z6VMZhU3InGc';
+  <!-- Toast de Notificação -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900 dark:bg-slate-800 border border-slate-700"></div>
 
-        const { createClient } = supabase;
-        const _supabase = createClient(API_URL, REAL_ANON_KEY);
+  <script>
+    // ==========================================
+    // 1. CONFIGURAÇÃO SUPABASE
+    // ==========================================
+    const SUPABASE_URL = 'https://zdriboihloujzdjgtbmq.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpkcmlib2lobG91anpkamd0Ym1xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1MDc0MDIsImV4cCI6MjA5NDA4MzQwMn0.GqD3hDxuytt9HSHfqF0S5PR0er01Hq9Z6VMZhU3InGc';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        let currentCustomUser = null;
-        let isRegistering = false;
-        let currentSelectedDate = new Date();
-        currentSelectedDate.setMonth(currentSelectedDate.getMonth() + 1);
-        currentSelectedDate.setDate(1);
+    // ==========================================
+    // 2. ESTADO DA APLICAÇÃO
+    // ==========================================
+    // Mês padrão sendo o mês seguinte ao atual
+    const now = new Date();
+    let selectedDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
-        let transactionsData = [];
+    let allRecords = [];
+    let chartResumoInstance = null;
+    let chartResponsavelInstance = null;
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const savedUser = localStorage.getItem('financas_usuario');
-            if (savedUser) {
-                currentCustomUser = JSON.parse(savedUser);
-                enterSystem();
-            } else {
-                document.getElementById('authContainer').classList.remove('hidden');
+    // ==========================================
+    // 3. UTILITÁRIOS
+    // ==========================================
+    const formatCurrency = (val) => {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    };
+
+    const formatDateBR = (isoDate) => {
+      if (!isoDate) return '-';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    };
+
+    const showToast = (msg, isError = false) => {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = `fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white border ${
+        isError ? 'bg-rose-600 border-rose-500' : 'bg-slate-900 dark:bg-slate-800 border-slate-700'
+      }`;
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3200);
+    };
+
+    // ==========================================
+    // 4. TEMA CLARO / ESCURO (AUTO + MANUAL)
+    // ==========================================
+    const themeToggleBtn = document.getElementById('btnThemeToggle');
+    const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+      renderCharts(getFilteredRecords());
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      const nextTheme = isDark ? 'light' : 'dark';
+      localStorage.setItem('theme', nextTheme);
+      applyTheme(nextTheme);
+    });
+
+    mediaQueryDark.addEventListener('change', (e) => {
+      if (!localStorage.getItem('theme')) {
+        applyTheme(e.matches ? 'dark' : 'light');
+      }
+    });
+
+    // ==========================================
+    // 5. NAVEGAÇÃO DE MESES
+    // ==========================================
+    function updateMonthHeader() {
+      const monthName = selectedDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      document.getElementById('currentMonthLabel').textContent = monthName;
+
+      const defaultNext = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const isDefault =
+        selectedDate.getFullYear() === defaultNext.getFullYear() &&
+        selectedDate.getMonth() === defaultNext.getMonth();
+
+      document.getElementById('currentMonthSub').textContent = isDefault
+        ? 'Mês padrão (próximo mês)'
+        : 'Período selecionado';
+    }
+
+    document.getElementById('btnPrevMonth').addEventListener('click', () => {
+      selectedDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1);
+      updateMonthHeader();
+      renderAll();
+    });
+
+    document.getElementById('btnNextMonth').addEventListener('click', () => {
+      selectedDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1);
+      updateMonthHeader();
+      renderAll();
+    });
+
+    // ==========================================
+    // 6. SUPABASE CRUD & BACKUP
+    // ==========================================
+    async function fetchFinancas() {
+      const loadingEl = document.getElementById('loadingState');
+      loadingEl.classList.remove('hidden');
+
+      const { data, error } = await db
+        .from('financas')
+        .select('*')
+        .order('date', { ascending: true })
+        .order('id', { ascending: true });
+
+      loadingEl.classList.add('hidden');
+
+      if (error) {
+        console.error(error);
+        showToast('Erro ao carregar dados: ' + error.message, true);
+        return;
+      }
+
+      allRecords = data || [];
+      renderAll();
+    }
+
+    // Exportar JSON
+    document.getElementById('btnExport').addEventListener('click', async () => {
+      const { data, error } = await db.from('financas').select('*').order('id', { ascending: true });
+      if (error) {
+        showToast('Erro ao exportar JSON: ' + error.message, true);
+        return;
+      }
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `financas_backup_${stamp}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado com sucesso!');
+    });
+
+    // Importar JSON (Overwrite)
+    document.getElementById('inputImport').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const confirmed = confirm(
+        'ATENÇÃO: Importar este arquivo JSON irá APAGAR todos os dados atuais do banco e substituí-los pelo conteúdo do backup. Deseja continuar?'
+      );
+      if (!confirmed) {
+        e.target.value = '';
+        return;
+      }
+
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!Array.isArray(parsed)) {
+          throw new Error('O arquivo JSON deve conter uma lista de registros.');
+        }
+
+        // Remove todos os registros existentes
+        const { error: delError } = await db.from('financas').delete().neq('id', -1);
+        if (delError) throw delError;
+
+        // Prepara registros para inserção
+        const rowsToInsert = parsed.map((item) => ({
+          titulo: item.titulo ?? '',
+          valor: Number(item.valor ?? 0),
+          date: item.date || null,
+          status: item.status ?? 'Pendente',
+          categoria: item.categoria ?? 'PIX',
+          parcela: item.parcela ?? '',
+          responsavel: item.responsavel ?? 'Gabriel'
+        }));
+
+        if (rowsToInsert.length > 0) {
+          const { error: insError } = await db.from('financas').insert(rowsToInsert);
+          if (insError) throw insError;
+        }
+
+        showToast('Backup restaurado com sucesso!');
+        await fetchFinancas();
+      } catch (err) {
+        console.error(err);
+        showToast('Falha ao importar JSON: ' + err.message, true);
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // ==========================================
+    // 7. FILTRAGEM E RENDERIZAÇÃO
+    // ==========================================
+    function getMonthRecords() {
+      const targetYear = selectedDate.getFullYear();
+      const targetMonth = String(selectedDate.getMonth() + 1).padStart(2, '0');
+      const prefix = `${targetYear}-${targetMonth}`;
+      return allRecords.filter((r) => r.date && r.date.startsWith(prefix));
+    }
+
+    function getFilteredRecords() {
+      const monthData = getMonthRecords();
+      const fStatus = document.getElementById('filterStatus').value;
+      const fCategoria = document.getElementById('filterCategoria').value;
+      const fResponsavel = document.getElementById('filterResponsavel').value;
+
+      return monthData.filter((r) => {
+        if (fStatus && r.status !== fStatus) return false;
+        if (fCategoria && r.categoria !== fCategoria) return false;
+        if (fResponsavel && r.responsavel !== fResponsavel) return false;
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const monthRecords = getMonthRecords();
+      const filteredRecords = getFilteredRecords();
+
+      // KPIs baseados no mês (ou filtrados)
+      const entrada = filteredRecords
+        .filter((r) => r.categoria === 'Entrada')
+        .reduce((acc, r) => acc + Number(r.valor || 0), 0);
+
+      const pix = filteredRecords
+        .filter((r) => r.categoria === 'PIX')
+        .reduce((acc, r) => acc + Number(r.valor || 0), 0);
+
+      const credito = filteredRecords
+        .filter((r) => r.categoria === 'Crédito')
+        .reduce((acc, r) => acc + Number(r.valor || 0), 0);
+
+      const saldo = entrada - (pix + credito);
+
+      document.getElementById('kpiEntrada').textContent = formatCurrency(entrada);
+      document.getElementById('kpiPix').textContent = formatCurrency(pix);
+      document.getElementById('kpiCredito').textContent = formatCurrency(credito);
+
+      const saldoEl = document.getElementById('kpiSaldo');
+      saldoEl.textContent = formatCurrency(saldo);
+      saldoEl.className = `text-sm font-bold ${
+        saldo >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+      }`;
+
+      renderTableAndCards(filteredRecords);
+      renderCharts(filteredRecords, { entrada, pix, credito, saldo });
+    }
+
+    function getCategoryBadge(cat) {
+      if (cat === 'Entrada') {
+        return '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Entrada</span>';
+      }
+      if (cat === 'PIX') {
+        return '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">PIX</span>';
+      }
+      return '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">Crédito</span>';
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'Realizado') {
+        return '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300">Realizado</span>';
+      }
+      return '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Pendente</span>';
+    }
+
+    function renderTableAndCards(records) {
+      const tbody = document.getElementById('tableBody');
+      const mobileList = document.getElementById('mobileList');
+      const emptyState = document.getElementById('emptyState');
+
+      tbody.innerHTML = '';
+      mobileList.innerHTML = '';
+
+      if (records.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      records.forEach((item) => {
+        const isEntrada = item.categoria === 'Entrada';
+        const valClass = isEntrada
+          ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+          : 'text-slate-800 dark:text-slate-100 font-semibold';
+
+        // Desktop row
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition';
+        tr.innerHTML = `
+          <td class="py-3.5 px-5 whitespace-nowrap text-slate-500 dark:text-slate-400">${formatDateBR(item.date)}</td>
+          <td class="py-3.5 px-5 font-medium">${item.titulo || '-'}</td>
+          <td class="py-3.5 px-5">${getCategoryBadge(item.categoria)}</td>
+          <td class="py-3.5 px-5 text-slate-500 dark:text-slate-400">${item.parcela || '-'}</td>
+          <td class="py-3.5 px-5">${item.responsavel || '-'}</td>
+          <td class="py-3.5 px-5">${getStatusBadge(item.status)}</td>
+          <td class="py-3.5 px-5 text-right whitespace-nowrap ${valClass}">${formatCurrency(item.valor)}</td>
+        `;
+        tr.addEventListener('click', () => openModal(item));
+        tbody.appendChild(tr);
+
+        // Mobile card
+        const card = document.createElement('div');
+        card.className = 'p-4 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition flex items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-sm truncate">${item.titulo || '-'}</span>
+              ${item.parcela ? `<span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">${item.parcela}</span>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>${formatDateBR(item.date)}</span>
+              <span>•</span>
+              <span>${item.responsavel || '-'}</span>
+              <span>•</span>
+              ${getCategoryBadge(item.categoria)}
+            </div>
+          </div>
+          <div class="text-right shrink-0 space-y-1">
+            <div class="text-sm ${valClass}">${formatCurrency(item.valor)}</div>
+            <div>${getStatusBadge(item.status)}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => openModal(item));
+        mobileList.appendChild(card);
+      });
+    }
+
+    // ==========================================
+    // 8. GRÁFICOS (CHART.JS)
+    // ==========================================
+    function renderCharts(records, totalsOverride = null) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
+
+      const entrada = totalsOverride
+        ? totalsOverride.entrada
+        : records.filter((r) => r.categoria === 'Entrada').reduce((s, r) => s + Number(r.valor || 0), 0);
+      const pix = totalsOverride
+        ? totalsOverride.pix
+        : records.filter((r) => r.categoria === 'PIX').reduce((s, r) => s + Number(r.valor || 0), 0);
+      const credito = totalsOverride
+        ? totalsOverride.credito
+        : records.filter((r) => r.categoria === 'Crédito').reduce((s, r) => s + Number(r.valor || 0), 0);
+      const saldo = totalsOverride ? totalsOverride.saldo : entrada - (pix + credito);
+
+      // Gráfico 1: Entrada, PIX, Crédito, Saldo
+      const ctx1 = document.getElementById('chartResumo').getContext('2d');
+      if (chartResumoInstance) chartResumoInstance.destroy();
+
+      chartResumoInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: ['Entrada', 'PIX', 'Crédito', 'Saldo'],
+          datasets: [
+            {
+              label: 'Valor (R$)',
+              data: [entrada, pix, credito, saldo],
+              backgroundColor: [
+                'rgba(16, 185, 129, 0.8)',
+                'rgba(14, 165, 233, 0.8)',
+                'rgba(244, 63, 94, 0.8)',
+                saldo >= 0 ? 'rgba(99, 102, 241, 0.8)' : 'rgba(239, 68, 68, 0.85)'
+              ],
+              borderRadius: 8
             }
-        });
-
-        function enterSystem() {
-            document.getElementById('authContainer').classList.add('hidden');
-            document.getElementById('loggedUserBadge').textContent = currentCustomUser.email;
-            fetchTransactions();
-        }
-
-        function toggleAuthMode() {
-            isRegistering = !isRegistering;
-            const title = document.getElementById('authTitle');
-            const subtitle = document.getElementById('authSubtitle');
-            const submitBtn = document.getElementById('authSubmitBtn');
-            const toggleText = document.getElementById('authToggleText');
-            const msgEl = document.getElementById('authMessage');
-            msgEl.classList.add('hidden');
-
-            if (isRegistering) {
-                title.textContent = 'Criar Nova Conta';
-                subtitle.textContent = 'Cadastre seu e-mail e senha no sistema';
-                submitBtn.textContent = 'Cadastrar';
-                toggleText.innerHTML = `Já tem uma conta? <button type="button" onclick="toggleAuthMode()" class="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer">Entrar</button>`;
-            } else {
-                title.textContent = 'Entrar no Finanças';
-                subtitle.textContent = 'Informe seu e-mail e senha cadastrados';
-                submitBtn.textContent = 'Entrar';
-                toggleText.innerHTML = `Não tem uma conta? <button type="button" onclick="toggleAuthMode()" class="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer">Cadastre-se</button>`;
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => formatCurrency(ctx.raw)
+              }
             }
-        }
-
-        async function handleCustomAuth(e) {
-            e.preventDefault();
-            const email = document.getElementById('authEmail').value.trim();
-            const password = document.getElementById('authPassword').value;
-            const msgEl = document.getElementById('authMessage');
-            msgEl.classList.add('hidden');
-
-            try {
-                if (isRegistering) {
-                    const { data: existing, error: checkError } = await _supabase
-                        .from('usuarios')
-                        .select('*')
-                        .eq('email', email)
-                        .maybeSingle();
-
-                    if (checkError) throw checkError;
-                    if (existing) throw new Error('Este e-mail já está cadastrado.');
-
-                    const { data: newUser, error: insertError } = await _supabase
-                        .from('usuarios')
-                        .insert([{ email: email, senha: password }])
-                        .select()
-                        .single();
-
-                    if (insertError) throw insertError;
-
-                    currentCustomUser = newUser;
-                    localStorage.setItem('financas_usuario', JSON.stringify(currentCustomUser));
-                    enterSystem();
-                } else {
-                    const { data: user, error: queryError } = await _supabase
-                        .from('usuarios')
-                        .select('*')
-                        .eq('email', email)
-                        .eq('senha', password)
-                        .maybeSingle();
-
-                    if (queryError) throw queryError;
-                    if (!user) throw new Error('E-mail ou senha incorretos, ou usuário não cadastrado.');
-
-                    currentCustomUser = user;
-                    localStorage.setItem('financas_usuario', JSON.stringify(currentCustomUser));
-                    enterSystem();
-                }
-            } catch (err) {
-                console.error('Erro na autenticação:', err);
-                msgEl.className = 'mb-4 p-3 rounded-xl text-sm bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-400';
-                msgEl.textContent = err.message || 'Erro ao autenticar.';
-                msgEl.classList.remove('hidden');
+          },
+          scales: {
+            x: {
+              ticks: { color: textColor },
+              grid: { display: false }
+            },
+            y: {
+              ticks: {
+                color: textColor,
+                callback: (val) => 'R$ ' + val.toLocaleString('pt-BR')
+              },
+              grid: { color: gridColor }
             }
+          }
         }
+      });
 
-        function handleLogout() {
-            currentCustomUser = null;
-            localStorage.removeItem('financas_usuario');
-            document.getElementById('authEmail').value = '';
-            document.getElementById('authPassword').value = '';
-            document.getElementById('loggedUserBadge').textContent = '';
-            document.getElementById('authContainer').classList.remove('hidden');
-        }
+      // Gráfico 2: Crédito por responsável
+      const creditRecords = records.filter((r) => r.categoria === 'Crédito');
+      const responsaveis = ['Gabriel', 'Queti', 'Victor'];
+      const creditByResp = responsaveis.map((resp) =>
+        creditRecords
+          .filter((r) => r.responsavel === resp)
+          .reduce((sum, r) => sum + Number(r.valor || 0), 0)
+      );
 
-        function toggleTheme() {
-            const html = document.documentElement;
-            if (html.classList.contains('dark')) {
-                html.classList.remove('dark');
-                localStorage.setItem('theme', 'light');
-            } else {
-                html.classList.add('dark');
-                localStorage.setItem('theme', 'dark');
+      const ctx2 = document.getElementById('chartResponsavel').getContext('2d');
+      if (chartResponsavelInstance) chartResponsavelInstance.destroy();
+
+      chartResponsavelInstance = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: responsaveis,
+          datasets: [
+            {
+              data: creditByResp,
+              backgroundColor: [
+                'rgba(99, 102, 241, 0.85)',
+                'rgba(236, 72, 153, 0.85)',
+                'rgba(245, 158, 11, 0.85)'
+              ],
+              borderWidth: 2,
+              borderColor: isDark ? '#0f172a' : '#ffffff'
             }
-        }
-
-        function changeMonth(direction) {
-            currentSelectedDate.setMonth(currentSelectedDate.getMonth() + direction);
-            fetchTransactions();
-        }
-
-        function updateMonthDisplay() {
-            const options = { month: 'long', year: 'numeric' };
-            const formatted = currentSelectedDate.toLocaleDateString('pt-BR', options);
-            document.getElementById('currentMonthDisplay').textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
-        }
-
-        async function fetchTransactions() {
-            if (!currentCustomUser) return;
-            updateMonthDisplay();
-
-            const year = currentSelectedDate.getFullYear();
-            const month = currentSelectedDate.getMonth();
-            const startDate = new Date(year, month, 1).toISOString().split('T')[0];
-            const endDate = new Date(year, month + 1, 0).toISOString().split('T')[0];
-
-            try {
-                const { data, error } = await _supabase
-                    .from('financas')
-                    .select('*')
-                    .eq('usuario_id', Number(currentCustomUser.id))
-                    .gte('data', startDate)
-                    .lte('data', endDate)
-                    .order('data', { ascending: false });
-
-                if (error) throw error;
-
-                transactionsData = data || [];
-                renderDashboard();
-                renderTable();
-            } catch (err) {
-                console.error('Erro ao buscar dados:', err);
-                document.getElementById('transactionsTableBody').innerHTML = `
-                    <tr><td colspan="6" class="px-6 py-10 text-center text-rose-500 font-medium">
-                        Erro ao carregar: ${escapeHtml(err.message || JSON.stringify(err))}
-                    </td></tr>
-                `;
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: textColor, padding: 16, usePointStyle: true }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.label}: ${formatCurrency(ctx.raw)}`
+              }
             }
+          }
         }
+      });
+    }
 
-        function renderDashboard() {
-            let totalEntradas = 0;
-            let totalSaidas = 0;
+    // ==========================================
+    // 9. MODAL CRUD (CRIAR, EDITAR, EXCLUIR)
+    // ==========================================
+    const modal = document.getElementById('crudModal');
+    const form = document.getElementById('crudForm');
+    const btnDelete = document.getElementById('btnDelete');
 
-            transactionsData.forEach(item => {
-                const val = Number(item.valor) || 0;
-                if (item.tipo === 'Entrada') {
-                    totalEntradas += val;
-                } else if (item.tipo === 'Saída') {
-                    totalSaidas += val;
-                }
-            });
+    function openModal(record = null) {
+      form.reset();
+      if (record) {
+        document.getElementById('modalTitle').textContent = 'Editar Lançamento';
+        document.getElementById('fieldId').value = record.id;
+        document.getElementById('fieldTitulo').value = record.titulo || '';
+        document.getElementById('fieldValor').value = record.valor ?? '';
+        document.getElementById('fieldDate').value = record.date || '';
+        document.getElementById('fieldCategoria').value = record.categoria || 'PIX';
+        document.getElementById('fieldStatus').value = record.status || 'Pendente';
+        document.getElementById('fieldResponsavel').value = record.responsavel || 'Gabriel';
+        document.getElementById('fieldParcela').value = record.parcela || '';
+        btnDelete.classList.remove('hidden');
+        btnDelete.classList.add('inline-flex');
+      } else {
+        document.getElementById('modalTitle').textContent = 'Novo Lançamento';
+        document.getElementById('fieldId').value = '';
+        // Define data padrão dentro do mês selecionado
+        const y = selectedDate.getFullYear();
+        const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
+        document.getElementById('fieldDate').value = `${y}-${m}-01`;
+        btnDelete.classList.add('hidden');
+        btnDelete.classList.remove('inline-flex');
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
 
-            const saldoTotal = totalEntradas - totalSaidas;
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
 
-            document.getElementById('cardEntradas').textContent = formatCurrency(totalEntradas);
-            document.getElementById('cardSaidas').textContent = formatCurrency(totalSaidas);
-            
-            const saldoEl = document.getElementById('cardSaldo');
-            saldoEl.textContent = formatCurrency(saldoTotal);
-            saldoEl.className = `text-2xl font-bold mt-1 ${saldoTotal >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-rose-600 dark:text-rose-400'}`;
+    document.getElementById('btnNew').addEventListener('click', () => openModal());
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+
+    // Salvar (Insert / Update)
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('fieldId').value;
+      const payload = {
+        titulo: document.getElementById('fieldTitulo').value.trim(),
+        valor: parseFloat(document.getElementById('fieldValor').value),
+        date: document.getElementById('fieldDate').value,
+        categoria: document.getElementById('fieldCategoria').value,
+        status: document.getElementById('fieldStatus').value,
+        responsavel: document.getElementById('fieldResponsavel').value,
+        parcela: document.getElementById('fieldParcela').value.trim()
+      };
+
+      if (id) {
+        const { error } = await db.from('financas').update(payload).eq('id', Number(id));
+        if (error) {
+          showToast('Erro ao atualizar: ' + error.message, true);
+          return;
         }
-
-        function renderTable() {
-            const tbody = document.getElementById('transactionsTableBody');
-            if (transactionsData.length === 0) {
-                tbody.innerHTML = `
-                    <tr><td colspan="6" class="px-6 py-12 text-center text-gray-400 dark:text-gray-500">Nenhum lançamento encontrado neste mês.</td></tr>
-                `;
-                return;
-            }
-
-            tbody.innerHTML = transactionsData.map(item => {
-                const tipoBadge = item.tipo === 'Entrada'
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400'
-                    : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-400';
-
-                const statusBadge = item.status === 'Realizado'
-                    ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400'
-                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400';
-
-                const parts = item.data ? item.data.split('-') : [];
-                const formattedDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : item.data;
-
-                return `
-                    <tr onclick="openEditModal(${item.id})" class="hover:bg-gray-50/75 dark:hover:bg-gray-800/40 cursor-pointer transition">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-3 py-1 text-xs font-semibold rounded-full ${tipoBadge}">${item.tipo}</span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap font-medium">${escapeHtml(item.titulo || '')}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400">${formattedDate}</td>
-                        <td class="px-6 py-4 whitespace-nowrap font-semibold ${item.tipo === 'Entrada' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatCurrency(item.valor)}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-3 py-1 text-xs font-semibold rounded-full ${statusBadge}">${item.status}</span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right space-x-2" onclick="event.stopPropagation()">
-                            <button onclick="openEditModal(${item.id})" class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer" title="Editar"><i class="fa-solid fa-pen-to-square"></i></button>
-                            <button onclick="deleteTransaction(${item.id})" class="text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer" title="Excluir"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+        showToast('Registro atualizado!');
+      } else {
+        const { error } = await db.from('financas').insert([payload]);
+        if (error) {
+          showToast('Erro ao criar: ' + error.message, true);
+          return;
         }
+        showToast('Registro criado!');
+      }
 
-        function openCreateModal() {
-            document.getElementById('modalTitle').textContent = 'Novo Lançamento';
-            document.getElementById('transactionId').value = '';
-            document.getElementById('crudForm').reset();
-            document.getElementById('deleteModalBtn').classList.add('hidden');
-            
-            document.getElementById('tipoInput').value = 'Saída';
-            document.getElementById('statusInput').value = 'Pendente';
+      closeModal();
+      await fetchFinancas();
+    });
 
-            const year = currentSelectedDate.getFullYear();
-            const month = String(currentSelectedDate.getMonth() + 1).padStart(2, '0');
-            const today = new Date();
-            
-            let defaultDate = `${year}-${month}-01`;
-            if (today.getFullYear() === year && today.getMonth() === currentSelectedDate.getMonth()) {
-                defaultDate = today.toISOString().split('T')[0];
-            }
-            document.getElementById('dataInput').value = defaultDate;
+    // Excluir com confirm obrigatório
+    btnDelete.addEventListener('click', async () => {
+      const id = document.getElementById('fieldId').value;
+      if (!id) return;
 
-            document.getElementById('crudModal').classList.remove('hidden');
-        }
+      const confirmed = confirm('Tem certeza que deseja excluir este lançamento? Esta ação não pode ser desfeita.');
+      if (!confirmed) return;
 
-        function openEditModal(id) {
-            const item = transactionsData.find(t => t.id === id);
-            if (!item) return;
+      const { error } = await db.from('financas').delete().eq('id', Number(id));
+      if (error) {
+        showToast('Erro ao excluir: ' + error.message, true);
+        return;
+      }
 
-            document.getElementById('modalTitle').textContent = 'Editar Lançamento';
-            document.getElementById('transactionId').value = item.id;
-            document.getElementById('tipoInput').value = item.tipo;
-            document.getElementById('tituloInput').value = item.titulo;
-            document.getElementById('valorInput').value = item.valor;
-            document.getElementById('dataInput').value = item.data;
-            document.getElementById('statusInput').value = item.status;
-            
-            document.getElementById('deleteModalBtn').classList.remove('hidden');
-            document.getElementById('crudModal').classList.remove('hidden');
-        }
+      showToast('Registro excluído!');
+      closeModal();
+      await fetchFinancas();
+    });
 
-        function closeModal() {
-            document.getElementById('crudModal').classList.add('hidden');
-        }
+    // Eventos de Filtros
+    ['filterStatus', 'filterCategoria', 'filterResponsavel'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', renderAll);
+    });
 
-        async function saveTransaction(e) {
-            e.preventDefault();
-            if (!currentCustomUser) return;
-
-            const id = document.getElementById('transactionId').value;
-            const payload = {
-                tipo: document.getElementById('tipoInput').value,
-                titulo: document.getElementById('tituloInput').value,
-                valor: parseFloat(document.getElementById('valorInput').value),
-                data: document.getElementById('dataInput').value,
-                status: document.getElementById('statusInput').value,
-                usuario_id: Number(currentCustomUser.id)
-            };
-
-            try {
-                if (id) {
-                    const { error } = await _supabase
-                        .from('financas')
-                        .update(payload)
-                        .eq('id', id)
-                        .eq('usuario_id', Number(currentCustomUser.id));
-                    if (error) throw error;
-                } else {
-                    const { error } = await _supabase
-                        .from('financas')
-                        .insert([payload]);
-                    if (error) throw error;
-                }
-
-                closeModal();
-                fetchTransactions();
-            } catch (err) {
-                console.error('Erro ao salvar registro:', err);
-                alert('Erro ao salvar: ' + (err.message || JSON.stringify(err)));
-            }
-        }
-
-        async function deleteTransaction(id) {
-            if (!confirm('Tem certeza que deseja excluir este registro financeiro?')) return;
-            if (!currentCustomUser) return;
-
-            try {
-                const { error } = await _supabase
-                    .from('financas')
-                    .delete()
-                    .eq('id', id)
-                    .eq('usuario_id', Number(currentCustomUser.id));
-
-                if (error) throw error;
-                fetchTransactions();
-            } catch (err) {
-                console.error('Erro ao excluir:', err);
-                alert('Erro ao excluir: ' + (err.message || JSON.stringify(err)));
-            }
-        }
-
-        function deleteCurrentModalItem() {
-            const id = document.getElementById('transactionId').value;
-            if (id) {
-                closeModal();
-                deleteTransaction(parseInt(id));
-            }
-        }
-
-        async function exportJSON() {
-            if (!currentCustomUser) return;
-            try {
-                const { data, error } = await _supabase
-                    .from('financas')
-                    .select('*')
-                    .eq('usuario_id', Number(currentCustomUser.id));
-                if (error) throw error;
-
-                const jsonStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2));
-                const downloadAnchor = document.createElement('a');
-                downloadAnchor.setAttribute("href", jsonStr);
-                downloadAnchor.setAttribute("download", `financas_backup_${new Date().toISOString().split('T')[0]}.json`);
-                document.body.appendChild(downloadAnchor);
-                downloadAnchor.click();
-                downloadAnchor.remove();
-            } catch (err) {
-                console.error('Erro ao exportar backup:', err);
-                alert('Erro ao exportar: ' + (err.message || JSON.stringify(err)));
-            }
-        }
-
-        async function importJSON(event) {
-            const file = event.target.files[0];
-            if (!file || !currentCustomUser) return;
-
-            if (!confirm('Atenção: A importação irá substituir os seus lançamentos atuais pelos do arquivo JSON. Deseja continuar?')) {
-                event.target.value = '';
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = async function(e) {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    if (!Array.isArray(imported)) {
-                        alert('Arquivo JSON inválido.');
-                        return;
-                    }
-
-                    const { error: deleteErr } = await _supabase
-                        .from('financas')
-                        .delete()
-                        .eq('usuario_id', Number(currentCustomUser.id));
-
-                    if (deleteErr) throw deleteErr;
-
-                    const cleanData = imported.map(({ id, usuario_id, ...rest }) => ({
-                        ...rest,
-                        usuario_id: Number(currentCustomUser.id)
-                    }));
-
-                    if (cleanData.length > 0) {
-                        const { error: insertErr } = await _supabase
-                            .from('financas')
-                            .insert(cleanData);
-                        if (insertErr) throw insertErr;
-                    }
-
-                    alert('Dados restaurados com sucesso!');
-                    fetchTransactions();
-                } catch (err) {
-                    console.error('Erro ao importar JSON:', err);
-                    alert('Erro ao importar: ' + (err.message || JSON.stringify(err)));
-                } finally {
-                    event.target.value = '';
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        function formatCurrency(val) {
-            return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        }
-
-        function escapeHtml(str) {
-            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
-        }
-    </script>
+    // Inicialização
+    lucide.createIcons();
+    updateMonthHeader();
+    fetchFinancas();
+  </script>
 </body>
 </html>
